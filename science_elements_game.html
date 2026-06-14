@@ -1,0 +1,363 @@
+
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: var(--font-sans); }
+  #game { padding: 1rem 0; }
+  .score-bar { display: flex; gap: 12px; margin-bottom: 1.5rem; flex-wrap: wrap; }
+  .score-card { background: var(--color-background-secondary); border-radius: var(--border-radius-md); padding: 0.6rem 1rem; font-size: 13px; color: var(--color-text-secondary); }
+  .score-card span { display: block; font-size: 20px; font-weight: 500; color: var(--color-text-primary); }
+  .mode-tabs { display: flex; gap: 8px; margin-bottom: 1.5rem; flex-wrap: wrap; }
+  .mode-tab { padding: 6px 14px; font-size: 13px; border-radius: 20px; border: 0.5px solid var(--color-border-secondary); background: var(--color-background-primary); color: var(--color-text-secondary); cursor: pointer; transition: all 0.15s; }
+  .mode-tab.active { background: var(--color-background-primary); border-color: #534AB7; color: #534AB7; font-weight: 500; }
+  .question-box { border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); padding: 1.5rem; margin-bottom: 1rem; background: var(--color-background-primary); }
+  .q-label { font-size: 12px; color: var(--color-text-tertiary); margin-bottom: 0.5rem; }
+  .q-text { font-size: 18px; font-weight: 500; color: var(--color-text-primary); }
+  .element-badge { display: inline-block; background: #EEEDFE; color: #3C3489; border-radius: var(--border-radius-md); padding: 4px 12px; font-weight: 500; margin-left: 4px; }
+  .options-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 1rem; }
+  .opt-btn { padding: 0.75rem 1rem; font-size: 14px; border: 0.5px solid var(--color-border-secondary); border-radius: var(--border-radius-md); background: var(--color-background-primary); color: var(--color-text-primary); cursor: pointer; text-align: left; transition: all 0.15s; }
+  .opt-btn:hover:not(:disabled) { background: var(--color-background-secondary); }
+  .opt-btn.correct { background: #EAF3DE; border-color: #3B6D11; color: #27500A; }
+  .opt-btn.wrong { background: #FCEBEB; border-color: #A32D2D; color: #791F1F; }
+  .opt-btn:disabled { cursor: default; }
+  .feedback { font-size: 14px; padding: 0.75rem 1rem; border-radius: var(--border-radius-md); margin-bottom: 1rem; display: none; }
+  .feedback.show { display: block; }
+  .feedback.correct { background: #EAF3DE; color: #27500A; }
+  .feedback.wrong { background: #FCEBEB; color: #791F1F; }
+  .next-btn { width: 100%; padding: 0.75rem; font-size: 14px; font-weight: 500; border: 0.5px solid var(--color-border-secondary); border-radius: var(--border-radius-md); background: var(--color-background-primary); color: var(--color-text-primary); cursor: pointer; display: none; }
+  .next-btn.show { display: block; }
+  .next-btn:hover { background: var(--color-background-secondary); }
+  .progress-bar { height: 4px; background: var(--color-background-secondary); border-radius: 2px; margin-bottom: 1rem; }
+  .progress-fill { height: 100%; background: #7F77DD; border-radius: 2px; transition: width 0.3s; }
+  .element-card-display { display: grid; grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); gap: 8px; margin-bottom: 1rem; }
+  .elem-card { border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-md); padding: 0.75rem 0.5rem; text-align: center; cursor: pointer; transition: all 0.15s; background: var(--color-background-primary); }
+  .elem-card:hover { border-color: #AFA9EC; background: #EEEDFE; }
+  .elem-card.selected { border-color: #534AB7; background: #EEEDFE; }
+  .elem-symbol { font-size: 22px; font-weight: 500; color: #534AB7; }
+  .elem-num { font-size: 11px; color: var(--color-text-tertiary); }
+  .elem-name { font-size: 11px; color: var(--color-text-secondary); }
+  .match-area { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 1rem; }
+  .match-col { }
+  .match-col h4 { font-size: 12px; color: var(--color-text-tertiary); margin-bottom: 8px; }
+  .match-item { padding: 0.6rem 0.75rem; margin-bottom: 6px; border: 0.5px solid var(--color-border-secondary); border-radius: var(--border-radius-md); font-size: 14px; cursor: pointer; transition: all 0.15s; background: var(--color-background-primary); }
+  .match-item:hover { background: var(--color-background-secondary); }
+  .match-item.selected { border-color: #534AB7; background: #EEEDFE; color: #3C3489; }
+  .match-item.matched { background: #EAF3DE; border-color: #3B6D11; color: #27500A; cursor: default; }
+  .match-item.wrong-match { background: #FCEBEB; border-color: #A32D2D; }
+  .fill-input { width: 100%; padding: 0.6rem 0.75rem; font-size: 14px; border: 0.5px solid var(--color-border-secondary); border-radius: var(--border-radius-md); background: var(--color-background-primary); color: var(--color-text-primary); margin-bottom: 0.75rem; }
+  .fill-input:focus { outline: none; border-color: #7F77DD; }
+  .submit-btn { padding: 0.6rem 1.5rem; font-size: 14px; border: 0.5px solid var(--color-border-secondary); border-radius: var(--border-radius-md); background: var(--color-background-primary); color: var(--color-text-primary); cursor: pointer; }
+  .submit-btn:hover { background: var(--color-background-secondary); }
+  .result-screen { text-align: center; padding: 2rem 1rem; }
+  .result-screen h2 { font-size: 22px; font-weight: 500; margin-bottom: 0.5rem; }
+  .result-screen p { color: var(--color-text-secondary); margin-bottom: 1.5rem; }
+  .stars { font-size: 32px; margin-bottom: 1rem; }
+  .replay-btn { padding: 0.6rem 1.5rem; font-size: 14px; border: 0.5px solid var(--color-border-secondary); border-radius: var(--border-radius-md); background: var(--color-background-primary); color: var(--color-text-primary); cursor: pointer; margin: 0 4px; }
+  .replay-btn:hover { background: var(--color-background-secondary); }
+  .category-badge { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 10px; margin-left: 6px; vertical-align: middle; }
+  .cat-metal { background: #E6F1FB; color: #185FA5; }
+  .cat-nonmetal { background: #EAF3DE; color: #3B6D11; }
+  .cat-noble { background: #EEEDFE; color: #534AB7; }
+  .cat-halogen { background: #FAEEDA; color: #854F0B; }
+  .hint { font-size: 12px; color: var(--color-text-tertiary); margin-top: 0.5rem; }
+  .streak { color: #854F0B; font-weight: 500; }
+  @media(max-width:480px){ .options-grid{grid-template-columns:1fr;} .match-area{grid-template-columns:1fr;} }
+</style>
+
+<h2 class="sr-only">เกมธาตุวิทยาศาสตร์ — ทดสอบความรู้เกี่ยวกับธาตุในตารางธาตุ</h2>
+<div id="game"></div>
+
+<script>
+const elements = [
+  { symbol:'H', name:'ไฮโดรเจน', nameEn:'Hydrogen', num:1, mass:1.008, cat:'nonmetal', group:'หมู่ 1', period:1, fact:'ธาตุที่เบาที่สุดในจักรวาล เป็นส่วนประกอบหลักของดวงอาทิตย์' },
+  { symbol:'He', name:'ฮีเลียม', nameEn:'Helium', num:2, mass:4.003, cat:'noble', group:'แก๊สมีตระกูล', period:1, fact:'ใช้เติมบอลลูน ไม่ทำปฏิกิริยากับสิ่งใด' },
+  { symbol:'Li', name:'ลิเทียม', nameEn:'Lithium', num:3, mass:6.941, cat:'metal', group:'หมู่ 1', period:2, fact:'ใช้ในแบตเตอรี่โทรศัพท์มือถือ เป็นโลหะที่เบาที่สุด' },
+  { symbol:'C', name:'คาร์บอน', nameEn:'Carbon', num:6, mass:12.011, cat:'nonmetal', group:'หมู่ 14', period:2, fact:'พื้นฐานของสิ่งมีชีวิตทุกชนิด มีทั้งรูปแบบเพชรและถ่าน' },
+  { symbol:'N', name:'ไนโตรเจน', nameEn:'Nitrogen', num:7, mass:14.007, cat:'nonmetal', group:'หมู่ 15', period:2, fact:'78% ของอากาศที่เราหายใจคือไนโตรเจน' },
+  { symbol:'O', name:'ออกซิเจน', nameEn:'Oxygen', num:8, mass:15.999, cat:'nonmetal', group:'หมู่ 16', period:2, fact:'สำคัญต่อการหายใจ เป็นธาตุที่พบมากที่สุดในเปลือกโลก' },
+  { symbol:'F', name:'ฟลูออรีน', nameEn:'Fluorine', num:9, mass:18.998, cat:'halogen', group:'หมู่ 17', period:2, fact:'ธาตุที่ทำปฏิกิริยาได้รุนแรงที่สุดในตารางธาตุ' },
+  { symbol:'Ne', name:'นีออน', nameEn:'Neon', num:10, mass:20.180, cat:'noble', group:'แก๊สมีตระกูล', period:2, fact:'ใช้ทำป้ายไฟนีออนสว่างสีสวย' },
+  { symbol:'Na', name:'โซเดียม', nameEn:'Sodium', num:11, mass:22.990, cat:'metal', group:'หมู่ 1', period:3, fact:'ส่วนประกอบของเกลือแกง (NaCl) ที่เราใช้ปรุงอาหาร' },
+  { symbol:'Mg', name:'แมกนีเซียม', nameEn:'Magnesium', num:12, mass:24.305, cat:'metal', group:'หมู่ 2', period:3, fact:'พบในคลอโรฟิลล์ของพืช ช่วยกระบวนการสังเคราะห์แสง' },
+  { symbol:'Al', name:'อะลูมิเนียม', nameEn:'Aluminium', num:13, mass:26.982, cat:'metal', group:'หมู่ 13', period:3, fact:'โลหะที่ใช้ทำกระป๋องน้ำอัดลม เบาและแข็งแรง' },
+  { symbol:'Si', name:'ซิลิกอน', nameEn:'Silicon', num:14, mass:28.086, cat:'nonmetal', group:'หมู่ 14', period:3, fact:'พื้นฐานของอุตสาหกรรมเซมิคอนดักเตอร์และชิปคอมพิวเตอร์' },
+  { symbol:'P', name:'ฟอสฟอรัส', nameEn:'Phosphorus', num:15, mass:30.974, cat:'nonmetal', group:'หมู่ 15', period:3, fact:'พบในกระดูก DNA และปุ๋ยเคมีเพื่อการเกษตร' },
+  { symbol:'S', name:'กำมะถัน', nameEn:'Sulfur', num:16, mass:32.06, cat:'nonmetal', group:'หมู่ 16', period:3, fact:'มีกลิ่นเหม็นเฉพาะตัว พบมากในภูเขาไฟ' },
+  { symbol:'Cl', name:'คลอรีน', nameEn:'Chlorine', num:17, mass:35.45, cat:'halogen', group:'หมู่ 17', period:3, fact:'ใช้ฆ่าเชื้อในน้ำประปาและสระว่ายน้ำ' },
+  { symbol:'Ar', name:'อาร์กอน', nameEn:'Argon', num:18, mass:39.948, cat:'noble', group:'แก๊สมีตระกูล', period:3, fact:'ใช้เติมในหลอดไฟเพื่อยืดอายุไส้หลอด' },
+  { symbol:'K', name:'โพแทสเซียม', nameEn:'Potassium', num:19, mass:39.098, cat:'metal', group:'หมู่ 1', period:4, fact:'พบมากในกล้วย สำคัญต่อการทำงานของกล้ามเนื้อ' },
+  { symbol:'Ca', name:'แคลเซียม', nameEn:'Calcium', num:20, mass:40.078, cat:'metal', group:'หมู่ 2', period:4, fact:'ส่วนประกอบหลักของกระดูกและฟัน' },
+  { symbol:'Fe', name:'เหล็ก', nameEn:'Iron', num:26, mass:55.845, cat:'metal', group:'หมู่ 8', period:4, fact:'โลหะที่ใช้มากที่สุดในโลก พบในเม็ดเลือดแดง' },
+  { symbol:'Cu', name:'ทองแดง', nameEn:'Copper', num:29, mass:63.546, cat:'metal', group:'หมู่ 11', period:4, fact:'นำไฟฟ้าดีเยี่ยม ใช้ทำสายไฟและวงจรอิเล็กทรอนิกส์' },
+  { symbol:'Zn', name:'สังกะสี', nameEn:'Zinc', num:30, mass:65.38, cat:'metal', group:'หมู่ 12', period:4, fact:'ใช้เคลือบเหล็กกันสนิม พบในวิตามินและอาหารเสริม' },
+  { symbol:'Br', name:'โบรมีน', nameEn:'Bromine', num:35, mass:79.904, cat:'halogen', group:'หมู่ 17', period:4, fact:'ธาตุชนิดเดียวที่เป็นของเหลวที่อุณหภูมิห้องในกลุ่มโลหะ' },
+  { symbol:'Ag', name:'เงิน', nameEn:'Silver', num:47, mass:107.87, cat:'metal', group:'หมู่ 11', period:5, fact:'นำไฟฟ้าได้ดีที่สุดในบรรดาโลหะทั้งหมด' },
+  { symbol:'I', name:'ไอโอดีน', nameEn:'Iodine', num:53, mass:126.90, cat:'halogen', group:'หมู่ 17', period:5, fact:'จำเป็นต่อการทำงานของต่อมไทรอยด์ ใส่ในเกลือไอโอดีน' },
+  { symbol:'Au', name:'ทอง', nameEn:'Gold', num:79, mass:196.97, cat:'metal', group:'หมู่ 11', period:6, fact:'ไม่ขึ้นสนิม ใช้ทำเครื่องประดับและในวงจรอิเล็กทรอนิกส์' },
+  { symbol:'Hg', name:'ปรอท', nameEn:'Mercury', num:80, mass:200.59, cat:'metal', group:'หมู่ 12', period:6, fact:'โลหะชนิดเดียวที่เป็นของเหลวที่อุณหภูมิห้อง' },
+  { symbol:'Pb', name:'ตะกั่ว', nameEn:'Lead', num:82, mass:207.2, cat:'metal', group:'หมู่ 14', period:6, fact:'หนักมาก เคยใช้ทำท่อน้ำและสีทาบ้านในอดีต' },
+  { symbol:'U', name:'ยูเรเนียม', nameEn:'Uranium', num:92, mass:238.03, cat:'metal', group:'แอกทิไนด์', period:7, fact:'ใช้เป็นเชื้อเพลิงในโรงไฟฟ้านิวเคลียร์' },
+];
+
+const catLabel = { metal:'โลหะ', nonmetal:'อโลหะ', noble:'แก๊สมีตระกูล', halogen:'แฮโลเจน' };
+const catClass = { metal:'cat-metal', nonmetal:'cat-nonmetal', noble:'cat-noble', halogen:'cat-halogen' };
+
+let mode = 'quiz';
+let score = 0, total = 0, streak = 0, bestStreak = 0;
+let qIndex = 0, questions = [];
+let matchLeft = null, matchPairs = {}, matchDone = 0;
+
+function shuffle(arr) { return [...arr].sort(()=>Math.random()-0.5); }
+
+function generateQuizQuestions(n=10) {
+  const pool = shuffle(elements).slice(0,n);
+  return pool.map(el => {
+    const type = ['symbol2name','name2symbol','num2name','fact2name'][Math.floor(Math.random()*4)];
+    const wrong = shuffle(elements.filter(e=>e.symbol!==el.symbol)).slice(0,3);
+    const opts = shuffle([el, ...wrong]);
+    return { el, type, opts };
+  });
+}
+
+function generateFillQuestions(n=8) {
+  return shuffle(elements).slice(0,n).map(el => ({
+    el,
+    type: Math.random() > 0.5 ? 'symbol' : 'num'
+  }));
+}
+
+function render() {
+  const g = document.getElementById('game');
+  if (mode === 'result') { renderResult(g); return; }
+  const prog = mode === 'quiz' ? (qIndex/questions.length*100) : mode === 'fill' ? (qIndex/questions.length*100) : 0;
+  let html = `
+    <div class="score-bar">
+      <div class="score-card">คะแนน<span>${score}</span></div>
+      <div class="score-card">ตอบแล้ว<span>${total}</span></div>
+      <div class="score-card">สถิติ<span class="streak">${bestStreak}</span></div>
+      ${streak>1?`<div class="score-card">ต่อเนื่อง<span class="streak">${streak} 🔥</span></div>`:''}
+    </div>
+    <div class="mode-tabs">
+      <button class="mode-tab ${mode==='quiz'?'active':''}" onclick="switchMode('quiz')">ทายชื่อธาตุ</button>
+      <button class="mode-tab ${mode==='match'?'active':''}" onclick="switchMode('match')">จับคู่ธาตุ</button>
+      <button class="mode-tab ${mode==='fill'?'active':''}" onclick="switchMode('fill')">เติมคำ</button>
+      <button class="mode-tab ${mode==='explore'?'active':''}" onclick="switchMode('explore')">สำรวจธาตุ</button>
+    </div>`;
+  if(mode==='quiz') html += renderQuiz();
+  else if(mode==='match') html += renderMatch();
+  else if(mode==='fill') html += renderFill();
+  else html += renderExplore();
+  g.innerHTML = html;
+}
+
+function renderQuiz() {
+  if(qIndex >= questions.length) { mode='result'; render(); return ''; }
+  const {el,type,opts} = questions[qIndex];
+  const prog = (qIndex/questions.length*100).toFixed(0);
+  let qText = '';
+  if(type==='symbol2name') qText = `สัญลักษณ์ธาตุ <span class="element-badge">${el.symbol}</span> คือธาตุอะไร?`;
+  else if(type==='name2symbol') qText = `สัญลักษณ์ธาตุของ "${el.name}" คืออะไร?`;
+  else if(type==='num2name') qText = `ธาตุที่มีเลขอะตอม <span class="element-badge">${el.num}</span> คือธาตุอะไร?`;
+  else qText = `ธาตุใดมีคุณสมบัติ: "${el.fact}"`;
+  return `
+    <div class="progress-bar"><div class="progress-fill" style="width:${prog}%"></div></div>
+    <p style="font-size:12px;color:var(--color-text-tertiary);margin-bottom:0.75rem">คำถาม ${qIndex+1} / ${questions.length}</p>
+    <div class="question-box"><p class="q-label">คำถาม</p><p class="q-text">${qText}</p></div>
+    <div class="options-grid" id="opts">
+      ${opts.map(o=>{
+        const label = (type==='name2symbol') ? o.symbol : (type==='fact2name' ? o.name : o.name);
+        return `<button class="opt-btn" onclick="checkQuiz('${o.symbol}','${el.symbol}',this)">${label}</button>`;
+      }).join('')}
+    </div>
+    <div class="feedback" id="fb"></div>
+    <button class="next-btn" id="nxt" onclick="nextQ()">ถัดไป →</button>`;
+}
+
+function renderFill() {
+  if(qIndex >= questions.length) { mode='result'; render(); return ''; }
+  const {el,type} = questions[qIndex];
+  const prog = (qIndex/questions.length*100).toFixed(0);
+  const qText = type==='symbol' ? `สัญลักษณ์ธาตุของ "${el.name} (${el.nameEn})" คืออะไร?` : `เลขอะตอมของธาตุ "${el.name}" <span class="element-badge">${el.symbol}</span> คืออะไร?`;
+  return `
+    <div class="progress-bar"><div class="progress-fill" style="width:${prog}%"></div></div>
+    <p style="font-size:12px;color:var(--color-text-tertiary);margin-bottom:0.75rem">คำถาม ${qIndex+1} / ${questions.length}</p>
+    <div class="question-box"><p class="q-label">เติมคำ</p><p class="q-text">${qText}</p></div>
+    <input class="fill-input" id="fill-ans" placeholder="พิมพ์คำตอบที่นี่..." onkeydown="if(event.key==='Enter')checkFill()"/>
+    <button class="submit-btn" onclick="checkFill()">ส่งคำตอบ</button>
+    <div class="feedback" id="fb"></div>
+    <button class="next-btn" id="nxt" onclick="nextQ()">ถัดไป →</button>`;
+}
+
+function renderMatch() {
+  const pool = shuffle(elements).slice(0,6);
+  window._matchPool = pool;
+  matchPairs = {}; matchLeft = null; matchDone = 0;
+  return `
+    <div class="question-box" style="margin-bottom:0.75rem"><p class="q-label">จับคู่ธาตุ</p><p class="q-text">จับคู่สัญลักษณ์ธาตุกับชื่อธาตุให้ถูกต้อง</p></div>
+    <div class="match-area">
+      <div class="match-col"><h4>สัญลักษณ์ธาตุ</h4>${shuffle(pool).map(e=>`<div class="match-item" id="sym-${e.symbol}" data-sym="${e.symbol}" onclick="selectMatch('sym','${e.symbol}')">${e.symbol}</div>`).join('')}</div>
+      <div class="match-col"><h4>ชื่อธาตุ</h4>${shuffle(pool).map(e=>`<div class="match-item" id="name-${e.symbol}" data-sym="${e.symbol}" onclick="selectMatch('name','${e.symbol}')">${e.name}</div>`).join('')}</div>
+    </div>
+    <div class="feedback" id="fb"></div>
+    <button class="next-btn show" onclick="resetMatch()">เล่นใหม่ 🔄</button>`;
+}
+
+function renderExplore() {
+  return `
+    <div class="question-box" style="margin-bottom:1rem"><p class="q-label">สำรวจธาตุ</p><p class="q-text">แตะที่ธาตุเพื่อดูข้อมูล</p></div>
+    <div class="element-card-display" id="elem-grid">
+      ${elements.map(e=>`<div class="elem-card" onclick="showElemInfo('${e.symbol}')">
+        <div class="elem-num">${e.num}</div>
+        <div class="elem-symbol">${e.symbol}</div>
+        <div class="elem-name">${e.name}</div>
+      </div>`).join('')}
+    </div>
+    <div id="elem-info"></div>`;
+}
+
+window.showElemInfo = (sym) => {
+  const el = elements.find(e=>e.symbol===sym);
+  document.querySelectorAll('.elem-card').forEach(c=>c.classList.remove('selected'));
+  document.querySelector(`.elem-card[onclick*="'${sym}'"]`).classList.add('selected');
+  document.getElementById('elem-info').innerHTML = `
+    <div style="border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-lg);padding:1rem 1.25rem;background:var(--color-background-primary);">
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px;">
+        <div style="width:56px;height:56px;border-radius:var(--border-radius-md);background:#EEEDFE;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:500;color:#3C3489;">${el.symbol}</div>
+        <div>
+          <p style="font-size:18px;font-weight:500;color:var(--color-text-primary);">${el.name} <span class="category-badge ${catClass[el.cat]}">${catLabel[el.cat]}</span></p>
+          <p style="font-size:13px;color:var(--color-text-secondary);">${el.nameEn}</p>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:12px;">
+        <div style="background:var(--color-background-secondary);border-radius:var(--border-radius-md);padding:0.5rem;text-align:center;"><div style="font-size:11px;color:var(--color-text-tertiary);">เลขอะตอม</div><div style="font-size:18px;font-weight:500;">${el.num}</div></div>
+        <div style="background:var(--color-background-secondary);border-radius:var(--border-radius-md);padding:0.5rem;text-align:center;"><div style="font-size:11px;color:var(--color-text-tertiary);">มวลอะตอม</div><div style="font-size:18px;font-weight:500;">${el.mass}</div></div>
+        <div style="background:var(--color-background-secondary);border-radius:var(--border-radius-md);padding:0.5rem;text-align:center;"><div style="font-size:11px;color:var(--color-text-tertiary);">คาบ</div><div style="font-size:18px;font-weight:500;">${el.period}</div></div>
+      </div>
+      <p style="font-size:14px;color:var(--color-text-secondary);line-height:1.6;">💡 ${el.fact}</p>
+    </div>`;
+};
+
+window.checkQuiz = (selected, correct, btn) => {
+  document.querySelectorAll('.opt-btn').forEach(b=>b.disabled=true);
+  const fb = document.getElementById('fb');
+  const nxt = document.getElementById('nxt');
+  total++;
+  if(selected === correct) {
+    btn.classList.add('correct');
+    score++; streak++;
+    if(streak > bestStreak) bestStreak = streak;
+    const el = elements.find(e=>e.symbol===correct);
+    fb.innerHTML = `✅ ถูกต้อง! ${el.name} (${el.nameEn}) — ${el.fact}`;
+    fb.className = 'feedback show correct';
+  } else {
+    btn.classList.add('wrong');
+    streak = 0;
+    document.querySelectorAll('.opt-btn').forEach(b => { if(b.onclick && b.getAttribute('onclick')?.includes(correct)) b.classList.add('correct'); });
+    const el = elements.find(e=>e.symbol===correct);
+    fb.innerHTML = `❌ ไม่ถูก คำตอบที่ถูกคือ "${el.name}" — ${el.fact}`;
+    fb.className = 'feedback show wrong';
+  }
+  nxt.classList.add('show');
+};
+
+window.checkFill = () => {
+  const input = document.getElementById('fill-ans');
+  if(!input) return;
+  const ans = input.value.trim();
+  if(!ans) return;
+  const {el,type} = questions[qIndex];
+  const correct = type==='symbol' ? el.symbol : String(el.num);
+  const fb = document.getElementById('fb');
+  const nxt = document.getElementById('nxt');
+  input.disabled = true;
+  total++;
+  if(ans.toLowerCase() === correct.toLowerCase()) {
+    score++; streak++;
+    if(streak > bestStreak) bestStreak = streak;
+    fb.innerHTML = `✅ ถูกต้อง! คำตอบคือ "${correct}"`;
+    fb.className = 'feedback show correct';
+  } else {
+    streak = 0;
+    fb.innerHTML = `❌ ไม่ถูก คำตอบที่ถูกคือ "${correct}"`;
+    fb.className = 'feedback show wrong';
+  }
+  nxt.classList.add('show');
+};
+
+window.nextQ = () => { qIndex++; render(); };
+
+window.selectMatch = (colType, sym) => {
+  if(matchPairs[sym]) return;
+  if(!matchLeft) {
+    matchLeft = { colType, sym };
+    document.getElementById((colType==='sym'?'sym-':'name-')+sym).classList.add('selected');
+  } else {
+    if(matchLeft.colType === colType) {
+      document.getElementById((matchLeft.colType==='sym'?'sym-':'name-')+matchLeft.sym).classList.remove('selected');
+      matchLeft = { colType, sym };
+      document.querySelectorAll('.match-item.selected').forEach(e=>e.classList.remove('selected'));
+      document.getElementById((colType==='sym'?'sym-':'name-')+sym).classList.add('selected');
+      return;
+    }
+    const aSym = matchLeft.colType==='sym' ? matchLeft.sym : sym;
+    const bSym = matchLeft.colType==='name' ? matchLeft.sym : sym;
+    const fb = document.getElementById('fb');
+    if(aSym === bSym) {
+      document.getElementById('sym-'+aSym).classList.remove('selected');
+      document.getElementById('sym-'+aSym).classList.add('matched');
+      document.getElementById('name-'+aSym).classList.remove('selected');
+      document.getElementById('name-'+aSym).classList.add('matched');
+      matchPairs[aSym] = true;
+      matchDone++;
+      score++; total++;
+      streak++; if(streak>bestStreak) bestStreak=streak;
+      if(matchDone === window._matchPool.length) {
+        fb.innerHTML = '🎉 จับคู่ครบแล้ว! ยอดเยี่ยมมาก!';
+        fb.className = 'feedback show correct';
+      }
+    } else {
+      document.getElementById('sym-'+aSym).classList.add('wrong-match');
+      document.getElementById('name-'+bSym).classList.add('wrong-match');
+      streak = 0; total++;
+      setTimeout(()=>{
+        document.querySelectorAll('.match-item.wrong-match').forEach(e=>e.classList.remove('wrong-match'));
+        document.querySelectorAll('.match-item.selected').forEach(e=>e.classList.remove('selected'));
+      }, 600);
+    }
+    matchLeft = null;
+  }
+};
+
+window.resetMatch = () => { matchLeft=null; matchPairs={}; matchDone=0; render(); };
+
+window.switchMode = (m) => {
+  mode = m; qIndex = 0;
+  if(m==='quiz') questions = generateQuizQuestions(10);
+  if(m==='fill') questions = generateFillQuestions(8);
+  render();
+};
+
+function renderResult(g) {
+  const pct = Math.round(score/total*100)||0;
+  const stars = pct>=80?'⭐⭐⭐':pct>=60?'⭐⭐':'⭐';
+  const msg = pct>=80?'ยอดเยี่ยม! คุณเป็นนักวิทยาศาสตร์ตัวน้อยที่เก่งมาก!':pct>=60?'ดีมาก! ลองฝึกอีกนิดจะเก่งขึ้นอีก':'ไม่เป็นไร! ลองอีกครั้งจะดีขึ้นแน่นอน';
+  g.innerHTML = `
+    <div class="mode-tabs">
+      <button class="mode-tab active" onclick="switchMode('quiz')">ทายชื่อธาตุ</button>
+      <button class="mode-tab" onclick="switchMode('match')">จับคู่ธาตุ</button>
+      <button class="mode-tab" onclick="switchMode('fill')">เติมคำ</button>
+      <button class="mode-tab" onclick="switchMode('explore')">สำรวจธาตุ</button>
+    </div>
+    <div class="result-screen">
+      <div class="stars">${stars}</div>
+      <h2>${pct}%</h2>
+      <p>${msg}</p>
+      <p style="margin-bottom:1.5rem">ตอบถูก ${score} จาก ${total} ข้อ · สถิติต่อเนื่องสูงสุด ${bestStreak} ครั้ง</p>
+      <button class="replay-btn" onclick="switchMode('quiz')">เล่นใหม่ 🔄</button>
+      <button class="replay-btn" onclick="switchMode('explore')">สำรวจธาตุ 🔬</button>
+    </div>`;
+}
+
+// init
+questions = generateQuizQuestions(10);
+render();
+</script>
